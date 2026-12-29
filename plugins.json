@@ -1,0 +1,140 @@
+{
+  "apiVersion": 1,
+  "generatedAt": "2026-12-12T11:20:00Z",
+  "sourceName": "小刘自建直播源",
+  "plugins": [
+    {
+      "pluginId": "bilibili",
+      "version": "2.0.0",
+      "sha256": "3d667c61a75337c4908ad8bba7b5492bc2813024238e459ef4f7e9f9c26f2ae6",
+      "zipURLs": [
+        "https://cdn.jsdelivr.net/gh/jess-l959/angellive-plugins@main/dist/bilibili-2.0.0.zip",
+        "https://raw.githubusercontent.com/jess-l959/angellive-plugins/main/dist/bilibili-2.0.0.zip"
+      ],
+      "platform": "bilibili",
+      "platformName": "哔哩哔哩直播",
+      "platformDescription": "哔哩哔哩直播（自建插件 v2；扫码登录后解锁原画/蓝光/4K，多 CDN 线路，过期地址自动重签）",
+      "changelog": [
+        "2.0.0：登录解锁原画（取流带登录态，失败自动退回匿名）；只签当前档位 + refreshOnSelect，修复签好的地址放久后 403「没有访问资源的许可」；每个 CDN 节点一条线路（FLV 优先，HLS-TS/fMP4 备选，弃用 mcdn）；新增扫码登录（loginFlow 网页扫码 + loginChallenge 原生二维码）与登录校验",
+        "1.0.0：初始版本：分类、房间列表、搜索、播放、弹幕；房间列表走无需签名的老接口 getRoomList，播放走 getRoomPlayInfo（逐档请求 FLV），弹幕走 wss + protover=2（zlib，pako 解压）"
+      ],
+      "auth": {
+        "required": false,
+        "credentialKinds": [
+          "cookie"
+        ]
+      },
+      "capabilities": {
+        "playback": {
+          "status": "available",
+          "auth": "enhances",
+          "reason": "扫码登录 B 站后解锁原画 / 蓝光 / 4K，匿名最高超清 720P"
+        },
+        "search": {
+          "status": "available",
+          "auth": "none"
+        }
+      }
+    },
+    {
+      "auth": {
+        "required": false
+      },
+      "changelog": [
+        "2.3.1：修复弹幕按固定周期断开（iOS「协议错误」）：除 iCmdType=20 空心跳外，同时发送 onlineui.OnUserHeartBeat 在线心跳（WupReq，带房间 tid/sid/主播 uid），进房即发一次，之后每 25 秒一次",
+        "2.3.0：网页端画质改为按页面真实档位全部列出（如 2K / 蓝光10M / 蓝光4M，跳过 HDR），从高到低排序，默认最高档；修复旧版写死只认 0/20000/8000 三档导致 2K 等高档被丢、名称错标「蓝光30M」；逐档校验播放列表，只丢真拉不到的档位（旧版第一档失败整条网页端线路都丢，只剩蓝光 8M FLV），失败档位标「（检测失败）」放最后；网页端优先 TX，没有 TX 时用 HS/AL",
+        "2.2.0：新增实时弹幕：wss://cdnws.api.huya.com Tars 协议，进房同时发 WSUserInfo（iCmdType=1）与 WSRegisterGroupReq（iCmdType=16，live:/chat:<主播uid>），30 秒心跳；解析 iCmdType=7 / 22 推送里 uri=1400 的 MessageNotice（昵称、内容、颜色）；base64 改为纯 JS 实现，不再依赖沙盒里不一定存在的 atob/btoa",
+        "2.1.1：蓝光30M 回归——每次取流现取网页端 TX HLS（蓝光30M/20M/8M），校验通过后排在 FLV 线路前；网页端签名缓存最多 20 秒，修复重进/重连拿到过期地址导致的 403「没有访问资源的许可」；网页端线路改用 Chrome UA + Referer 播放，切换清晰度现签（refreshOnSelect）",
+        "2.0.0：取流改用 dart_simple_live 当前方案：每路流现取 WUP getCdnTokenInfoEx Token，rotl64(uid) 重算 wsSecret，FLV codec=264，只带 HYSDK UA；返回前用宿主探测（Host.http.probe）验证 FLV 头，只给能播的线路；修复旧版 HLS 校验与播放 UA 不一致导致的无法播放；全部不通时退回 v1.3.3 方案",
+        "1.3.3：返回线路前先验播放列表是否能拉到（虎牙 CDN 间歇 403 会导致 App 弹“没有权限观看”）；网页端线验不过时改走订阅 HLS TX 线，两条都验不过时仍返回画质最好的网页端线让 App 重试",
+        "1.3.2：只返回一条线路：优先网页端 TX HLS（蓝光 30M 2K / 20M / 8M），网页端不可用时兜底订阅 HLS TX（最高蓝光 8M）；App 里只看到一条线，不用再挑线路",
+        "1.3.1：网页端 HLS 线加回蓝光 30M（源画质 2K，2560x1440 真 60fps）：实测带 &ratio=0 会 404，必须整个省略 ratio 参数；其余档位照常",
+        "1.3.0：播放改用订阅（CatPaw）验证的取流方式：mp.huya.com profileRoom + 匿名登录拿真 UID + fm/md5 重算签名（匿名登录失败时用随机 uid 兜底）；HLS 优先（TX/HS 两路），FLV 三路作备选；最高档蓝光 8M 沙盒实测 1080p 真 60fps；另保留网页端 TX HLS 线路（含蓝光 20M，实测 1080p 真 60fps）；AL 的 HLS 沙盒实测 403 故不列出",
+        "1.2.0：播放改为 HLS 优先（TX 线，iOS 原生支持），FLV 三路保留作备选",
+        "1.1.0：播放改用网页端（www.huya.com）hyPlayerConfig 的 gameStreamInfoList，anticoide 直接用页面下发的 sFlvAntiCode（ctype=huya_live）；修复移动端流 60/30 帧率不一致导致的撕裂卡顿，网页端流为干净的 30/30",
+        "1.0.0：初始版本：分类、房间列表、搜索、播放；播放解析 m.huya.com 房间页的 HNF_GLOBAL_INIT，用移动端 anticode 算法（随机 uid）重算签名；弹幕暂不支持"
+      ],
+      "platform": "huya",
+      "platformDescription": "虎牙直播（自建插件 v2：网页端全部画质档位 + WUP 实时 CDN Token FLV 备选 + 实时弹幕）",
+      "platformName": "虎牙直播",
+      "pluginId": "huya",
+      "sha256": "e68be968e28484f2544083e4d7bd8ff8d087eaa60c0d2c6e2b1ba43766f03050",
+      "version": "2.3.1",
+      "zipURLs": [
+        "https://cdn.jsdelivr.net/gh/jess-l959/angellive-plugins@main/dist/huya-2.3.1.zip",
+        "https://raw.githubusercontent.com/jess-l959/angellive-plugins/main/dist/huya-2.3.1.zip"
+      ]
+    },
+    {
+      "pluginId": "douyu",
+      "version": "2.0.0",
+      "sha256": "1707e0113abba149b9de99b5f2c757feb9b6f945fa460e19ef792a482c3c9961",
+      "zipURLs": [
+        "https://cdn.jsdelivr.net/gh/jess-l959/angellive-plugins@main/dist/douyu-2.0.0.zip",
+        "https://raw.githubusercontent.com/jess-l959/angellive-plugins/main/dist/douyu-2.0.0.zip"
+      ],
+      "platform": "douyu",
+      "platformName": "斗鱼直播",
+      "platformDescription": "斗鱼直播（自建插件 v2；扫码登录后解锁原画 1080P60/2K，多 CDN 线路，过期地址自动重签）",
+      "changelog": [
+        "2.1.0：补齐更高画质：App 端 profileRoom 最高只下发蓝光 8M，现在额外读取网页端 vMultiStreamInfo（2K / 蓝光 20M 等，跳过 HDR），每路逐档用宿主 Host.http.probe 探测，确认真能拉到 FLV 才加入清晰度列表（HEVC 档先试 codec=265 再试 264），最高档排在最前",
+        "2.0.0：登录真正生效（配合宿主修复 platform_cookie 注入），登录后用 Cookie 里的 dy_did 取流；只签当前档位 + refreshOnSelect，修复 token 过期 / 重连 403「没有访问资源的许可」；cdnsWithName 每个 CDN 一条线路；iar=0/ive=0/hevc=0 关掉自适应降码率、只取 H.264；登录态失败自动退回匿名；新增扫码登录（loginFlow 网页扫码）",
+        "1.2.0：加登录解锁原画：取流请求带 authMode=platform_cookie，宿主有登录态时注入斗鱼 Cookie，原画不再被降级；未登录时走匿名（最高蓝光4M）。新增 setCredential / clearCredential / validateCredential（用一次真实取流探测登录态）",
+        "1.1.0：播放改用订阅（CatPaw）验证的取流方式：getEncryption 加密挑战 + md5 链签名 + getH5PlayV1；去掉 eval 远端签名脚本的做法；按服务端实际下发的 rate 认领档位不变",
+        "1.0.2：修复清晰度选择不生效——请求参数 iar/ive 触发服务端自适应降码率，导致所有档位都拿到同一路 900k 流；同时按服务端实际下发的 rate 认领档位，不再谎报",
+        "1.0.1：修复“推荐”分类无子分类导致房间列表请求不到数据的问题",
+        "1.0.0：初始版本：分类、房间列表、搜索、播放、弹幕"
+      ],
+      "auth": {
+        "required": false,
+        "credentialKinds": [
+          "cookie"
+        ]
+      },
+      "capabilities": {
+        "playback": {
+          "status": "available",
+          "auth": "enhances",
+          "reason": "扫码登录斗鱼后解锁原画 1080P60 / 2K，匿名最高蓝光4M"
+        },
+        "search": {
+          "status": "available",
+          "auth": "none"
+        }
+      }
+    },
+    {
+      "pluginId": "douyin",
+      "version": "1.1.0",
+      "sha256": "37aeaf67be3f896f77f1347e40daa605482bad8d8478e9f0d89a0021ff5998e3",
+      "zipURLs": [
+        "https://cdn.jsdelivr.net/gh/jess-l959/angellive-plugins@main/dist/douyin-1.1.0.zip",
+        "https://raw.githubusercontent.com/jess-l959/angellive-plugins/main/dist/douyin-1.1.0.zip"
+      ],
+      "platform": "douyin",
+      "platformName": "抖音直播",
+      "platformDescription": "抖音直播（自建插件；匿名可看全部画质，扫码登录后取流/搜索更稳）",
+      "changelog": [
+        "1.1.0：登录后浏览/取流/搜索带登录态，被风控时自动退回匿名 ttwid；修复搜索请求总带匿名 Cookie 导致登录态不生效；清晰度标题标注分辨率/H.265；扫码登录（网页二维码）",
+        "1.0.0：初始版本：分类、房间列表、播放、弹幕、分享链接解析；关键词搜索需登录抖音账号，未登录时可直接输入房间号或粘贴直播间链接"
+      ],
+      "auth": {
+        "required": false,
+        "credentialKinds": [
+          "cookie"
+        ]
+      },
+      "capabilities": {
+        "playback": {
+          "status": "available",
+          "auth": "enhances",
+          "reason": "匿名即可看全部画质；登录后搜索可用、取流更稳"
+        },
+        "search": {
+          "status": "available",
+          "auth": "required"
+        }
+      }
+    }
+  ]
+}
